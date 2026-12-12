@@ -11,17 +11,19 @@ simultaneously saturating uplinks — the 2–3-UE data-plane limit).
 
 ## What you must reserve on POWDER (before instantiating)
 
+Target the **indoor OTA Lab** (RF-isolated, repeatable — best for a clean,
+attributable contention measurement).
+
 | Resource | What | Notes |
 |---|---|---|
-| gNB radio | 1× USRP **X310** | rooftop or OTA-lab; driven over 10 GbE by a `d740`/`d430` compute node |
-| UE radios | **B210** × (number of slices) | one per UE (UE1=eMBB, UE2=URLLC, UE3=mMTC) |
-| Spectrum | an **uplink + downlink** range | reserve in the POWDER portal; **band 7 is gone** — use a currently-open range in 1695–2690 MHz and ask the POWDER Users list if unsure |
-| RF authorization | transmit permission for that spectrum | required for over-the-air |
+| gNB radio | 1× OTA-lab **X310** | `ota-x310-1` … `ota-x310-4`; driven over 10 GbE by a `d740`/`d430` compute node |
+| UE radios | OTA-lab **B210** × slices | `ota-nuc1` … `ota-nuc4`; one per UE (UE1=eMBB, UE2=URLLC, UE3=mMTC) |
+| Spectrum | a **CBRS** channel | the OTA lab runs **band n48 / CBRS, 3550–3700 MHz (TDD)**; reserve a 20 MHz channel in the portal |
 | Time slot | reservation of the specific radios | POWDER radios are reserved by resource **and** time |
 
-Easiest for a single contention measurement: the **controlled / attenuated
-OTA-lab** (X310 + B210s through an RF-isolated path) if your project has access —
-repeatable, no open-air spectrum concerns.
+Use **Radio Map** / **Resource Availability** in the portal to pick an `ota-x310-*`
+and `ota-nuc*` set that is free in your window, and reserve the CBRS channel for
+that time.
 
 ## Instantiate
 
@@ -33,10 +35,14 @@ repeatable, no open-air spectrum concerns.
 
 ## Configure to your spectrum (one-time, before bring-up)
 
-- **`config/gnb.yaml`** → set `dl_arfcn` and `band` to your reserved **downlink**
-  (defaults are a band-7 placeholder). Use an NR ARFCN calculator for your centre
-  frequency. Start `tx_gain`/`rx_gain` conservative and tune to the link.
-- **`config/slices/ue*.conf`** → set `[rat.nr] bands` to the same band.
+Band n48 / 30 kHz SCS / TDD is already set. You mainly set the centre frequency:
+
+- **`config/gnb.yaml`** → set `dl_arfcn` to the **centre of your reserved CBRS
+  channel**: `NR-ARFCN = 600000 + (F_MHz − 3000) / 0.015` (e.g. 3550 MHz → 636666).
+  Start `tx_gain`/`rx_gain` conservative and tune to the link. The TDD pattern,
+  `coreset0_index`, and `prach_config_index` are n48/30 kHz defaults — confirm
+  against srsRAN's n48 reference if the cell won't come up.
+- **`config/slices/ue*.conf`** → already `bands = 48`; no change unless you move band.
 
 ## Bring-up order
 

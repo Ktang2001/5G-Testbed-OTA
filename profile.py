@@ -9,15 +9,15 @@ PRB policy -- but the virtual ZeroMQ radio is replaced by real USRP hardware:
     * UEs  : one USRP B210 per slice UE (fixed endpoints), each running srsUE.
     * core : one compute node running Open5GS, wired to the gNB compute node.
 
-You MUST reserve spectrum (uplink + downlink) and the specific radios before
-instantiating -- POWDER radios are reserved by resource AND time. Band 7 is no
-longer available on POWDER; pick a currently-usable cellular range (1695-2690
-MHz) and set the frequency parameters accordingly. Ask on the POWDER Users list
-if unsure which band is open.
+Target: the POWDER indoor OTA Lab (RF-isolated, repeatable), which operates in
+CBRS / band n48 (3550-3700 MHz, TDD). You MUST reserve the CBRS spectrum and the
+specific radios (ota-x310-* + ota-nuc*) before instantiating -- POWDER radios are
+reserved by resource AND time.
 
 After instantiation, wait for /local/setup.log to finish on each node, then set
-dl_arfcn / band in config/gnb.yaml and the UE frequencies to match your reserved
-spectrum, bring up the gNB on the X310, then each srsUE on its B210. See README.
+dl_arfcn in config/gnb.yaml to the centre of your reserved CBRS channel (band 48
+is already set), bring up the gNB on the X310, then each srsUE on its B210. See
+README.
 """
 
 import geni.portal as portal
@@ -35,37 +35,30 @@ pc = portal.Context()
 pc.defineParameter("compute_nodetype", "Compute/X310-pair node type",
                    portal.ParameterType.NODETYPE, "d740")
 pc.defineParameter("x310_radio", "X310 base-station radio (component_id)",
-                   portal.ParameterType.STRING, "cellsdr1-browning",
-                   longDescription="A reservable POWDER X310. Set to the radio you "
-                                   "reserved (e.g. cellsdr1-browning, cellsdr1-honors). "
-                                   "Check availability in the POWDER portal first.")
+                   portal.ParameterType.STRING, "ota-x310-1",
+                   longDescription="The indoor OTA-lab X310 for the gNB (ota-x310-1 .. "
+                                   "ota-x310-4). Check availability in Radio Map / Resource "
+                                   "Availability and use one that is free in your window.")
 pc.defineParameter("b210_endpoints", "B210 UE endpoints (comma-separated component_ids)",
-                   portal.ParameterType.STRING, "nuc1,nuc2,nuc4",
-                   longDescription="One POWDER fixed-endpoint B210 per slice UE "
-                                   "(eMBB, URLLC, mMTC). Set to B210 nodes you reserved; "
-                                   "the order maps to UE1, UE2, UE3.")
-pc.defineParameter("ul_freq_min", "Uplink frequency min (MHz)",
-                   portal.ParameterType.BANDWIDTH, 2500.0)
-pc.defineParameter("ul_freq_max", "Uplink frequency max (MHz)",
-                   portal.ParameterType.BANDWIDTH, 2520.0)
-pc.defineParameter("dl_freq_min", "Downlink frequency min (MHz)",
-                   portal.ParameterType.BANDWIDTH, 2620.0)
-pc.defineParameter("dl_freq_max", "Downlink frequency max (MHz)",
-                   portal.ParameterType.BANDWIDTH, 2640.0)
+                   portal.ParameterType.STRING, "ota-nuc1,ota-nuc2,ota-nuc3",
+                   longDescription="One OTA-lab B210 NUC per slice UE (ota-nuc1 .. ota-nuc4). "
+                                   "Order maps to UE1=eMBB, UE2=URLLC, UE3=mMTC.")
+# CBRS (band n48) is TDD: one shared uplink/downlink range (3550-3700 MHz).
+pc.defineParameter("freq_min", "CBRS frequency min (MHz)",
+                   portal.ParameterType.BANDWIDTH, 3550.0)
+pc.defineParameter("freq_max", "CBRS frequency max (MHz)",
+                   portal.ParameterType.BANDWIDTH, 3570.0)
 params = pc.bindParameters()
 
 # basic spectrum sanity
-if params.ul_freq_max - params.ul_freq_min < 1:
-    pc.reportError(portal.ParameterError("uplink span must be >= 1 MHz", ["ul_freq_min"]))
-if params.dl_freq_max - params.dl_freq_min < 1:
-    pc.reportError(portal.ParameterError("downlink span must be >= 1 MHz", ["dl_freq_min"]))
+if params.freq_max - params.freq_min < 1:
+    pc.reportError(portal.ParameterError("frequency span must be >= 1 MHz", ["freq_min"]))
 pc.verifyParameters()
 
 request = pc.makeRequestRSpec()
 
-# ---- spectrum (FDD uplink + downlink) ------------------------------------
-request.requestSpectrum(params.ul_freq_min, params.ul_freq_max, 0)
-request.requestSpectrum(params.dl_freq_min, params.dl_freq_max, 0)
+# ---- spectrum (CBRS / band n48, TDD -> single shared range) --------------
+request.requestSpectrum(params.freq_min, params.freq_max, 0)
 
 # ---- wired backhaul LAN (core <-> gNB compute) ---------------------------
 lan = request.LAN("lan")

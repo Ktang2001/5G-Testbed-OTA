@@ -42,27 +42,33 @@ ru_sdr:
 
 cell_cfg:
   # ----------------------------------------------------------------------
-  # TODO: set dl_arfcn + band to match the DOWNLINK spectrum you reserved in
-  # profile.py (dl_freq_min/max). Band 7 is no longer available on POWDER;
-  # pick a usable cellular band (1695-2690 MHz) and the matching NR ARFCN.
-  # Example (band n7, 2620 MHz DL): dl_arfcn 524020, band 7. Confirm the ARFCN
-  # with an NR ARFCN calculator for YOUR reserved center frequency.
+  # CBRS / band n48 (TDD), the indoor OTA-lab band. Band + SCS are set; set
+  # dl_arfcn to the CENTRE of the CBRS channel you reserved (profile.py
+  # freq_min/freq_max). NR-ARFCN = 600000 + (F_MHz - 3000) / 0.015.
+  #   636666 ~= 3550.0 MHz   |   637333 ~= 3560.0 MHz   |   638000 ~= 3570.0 MHz
+  # Confirm with an NR-ARFCN calculator for your reserved centre frequency.
   # ----------------------------------------------------------------------
-  dl_arfcn: 524020
-  band: 7
+  dl_arfcn: 636666
+  band: 48
   channel_bandwidth_MHz: 20
-  common_scs: 15
+  common_scs: 30
   plmn: "99970"
   tac: 1
+  tdd_ul_dl_cfg:
+    dl_ul_tx_period: 5
+    nof_dl_slots: 7
+    nof_dl_symbols: 6
+    nof_ul_slots: 2
+    nof_ul_symbols: 4
   pdcch:
     common:
       ss0_index: 0
-      coreset0_index: 12
+      coreset0_index: 6        # valid for 30 kHz SCS / 20 MHz (n48/n78 class)
     dedicated:
       ss2_type: common
       dci_format_0_1_and_1_1: false
   prach:
-    prach_config_index: 1
+    prach_config_index: 159    # TDD-compatible PRACH config
     total_nof_ra_preambles: 64
   slicing:
     - sst: 1          # eMBB
