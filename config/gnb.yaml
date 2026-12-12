@@ -47,8 +47,9 @@ cell_cfg:
   # freq_min/freq_max). NR-ARFCN = 600000 + (F_MHz - 3000) / 0.015.
   #   636666 ~= 3550.0 MHz   |   637333 ~= 3560.0 MHz   |   638000 ~= 3570.0 MHz
   # Confirm with an NR-ARFCN calculator for your reserved centre frequency.
+  # Default below = 3560 MHz, the centre of a reserved 3550-3570 MHz channel.
   # ----------------------------------------------------------------------
-  dl_arfcn: 636666
+  dl_arfcn: 637333
   band: 48
   channel_bandwidth_MHz: 20
   common_scs: 30
