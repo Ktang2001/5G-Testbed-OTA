@@ -1,0 +1,106 @@
+cu_cp:
+  inactivity_timer: 7200
+  amf:
+    addr: 10.10.1.1
+    port: 38412
+    bind_addr: 10.10.1.2
+    supported_tracking_areas:
+      - tac: 1
+        plmn_list:
+          - plmn: "99970"
+            tai_slice_support_list:
+              - sst: 1
+                sd: 1
+              - sst: 2
+                sd: 1
+              - sst: 3
+                sd: 1
+              - sst: 4
+                sd: 1
+              - sst: 5
+                sd: 1
+              - sst: 6
+                sd: 1
+              - sst: 7          # attacker slice (adversary-controlled tenant)
+                sd: 1
+
+# ============================================================================
+# REAL RADIO (USRP X310) -- replaces the ZMQ virtual radio.
+#   addr    : the X310's IP on the 10 GbE radio network (compute node is .1).
+#   clock/sync: X310 uses its internal/GPSDO; "external" if POWDER provides a
+#             10 MHz/PPS reference -- check your reserved radio.
+#   tx_gain/rx_gain: START CONSERVATIVE on real RF and tune to your link; too
+#             high will desense or violate your spectrum grant.
+# ============================================================================
+ru_sdr:
+  device_driver: uhd
+  device_args: type=x300,addr=192.168.40.2,master_clock_rate=184.32e6
+  srate: 23.04
+  tx_gain: 50
+  rx_gain: 40
+  # clock: external          # uncomment if your X310 has an external 10MHz/PPS ref
+
+cell_cfg:
+  # ----------------------------------------------------------------------
+  # TODO: set dl_arfcn + band to match the DOWNLINK spectrum you reserved in
+  # profile.py (dl_freq_min/max). Band 7 is no longer available on POWDER;
+  # pick a usable cellular band (1695-2690 MHz) and the matching NR ARFCN.
+  # Example (band n7, 2620 MHz DL): dl_arfcn 524020, band 7. Confirm the ARFCN
+  # with an NR ARFCN calculator for YOUR reserved center frequency.
+  # ----------------------------------------------------------------------
+  dl_arfcn: 524020
+  band: 7
+  channel_bandwidth_MHz: 20
+  common_scs: 15
+  plmn: "99970"
+  tac: 1
+  pdcch:
+    common:
+      ss0_index: 0
+      coreset0_index: 12
+    dedicated:
+      ss2_type: common
+      dci_format_0_1_and_1_1: false
+  prach:
+    prach_config_index: 1
+    total_nof_ra_preambles: 64
+  slicing:
+    - sst: 1          # eMBB
+      sd: 1
+      sched_cfg:
+        min_prb_policy_ratio: 15
+        max_prb_policy_ratio: 100
+    - sst: 2          # URLLC
+      sd: 1
+      sched_cfg:
+        min_prb_policy_ratio: 20
+        max_prb_policy_ratio: 100
+    - sst: 3          # mMTC
+      sd: 1
+      sched_cfg:
+        min_prb_policy_ratio: 10
+        max_prb_policy_ratio: 100
+    - sst: 4          # V2X
+      sd: 1
+      sched_cfg:
+        min_prb_policy_ratio: 15
+        max_prb_policy_ratio: 100
+    - sst: 5          # Video
+      sd: 1
+      sched_cfg:
+        min_prb_policy_ratio: 10
+        max_prb_policy_ratio: 100
+    - sst: 6          # IoT2
+      sd: 1
+      sched_cfg:
+        min_prb_policy_ratio: 5
+        max_prb_policy_ratio: 100
+    - sst: 7          # attacker slice: small, capped tenant. Its leverage is
+      sd: 1           # the telemetry the orchestrator reads, not PRB share.
+      sched_cfg:
+        min_prb_policy_ratio: 5
+        max_prb_policy_ratio: 20
+
+log:
+  filename: /tmp/gnb.log
+  all_level: warning
